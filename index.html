@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TebarPas AI — Estimasi Padat Tebar & Pakan Harian</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #0284c7;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --safe-bg: #dcfce7;
+      --safe-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #ecfeff 0%, #f0fdfa 55%, #e0f2fe 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 40px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+      color: #fff;
+      padding: 26px 20px;
+      border-radius: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.2);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    header h1 {
+      font-size: 30px;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 14.5px;
+      opacity: 0.95;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card h2 {
+      font-size: 18px;
+      color: var(--primary-dark);
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+      margin-top: 4px;
+    }
+
+    .btn:hover {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 18px;
+      font-size: 15px;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .status-banner {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+
+    .status-safe { background: var(--safe-bg); color: var(--safe-text); border-left: 5px solid #16a34a; }
+    .status-warn { background: var(--warn-bg); color: var(--warn-text); border-left: 5px solid #d97706; }
+    .status-danger { background: var(--danger-bg); color: var(--danger-text); border-left: 5px solid #dc2626; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-box .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-box .value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .ai-summary {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+
+    .honest-note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #78350f;
+      margin-top: 12px;
+    }
+
+    ul.schedule {
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Rule-Based Aquaculture &amp; AI Assistant</div>
+      <h1>TebarPas AI</h1>
+      <p>Tebar Sesuai Wadah, Pakan Terukur Sejak Awal.</p>
+    </header>
+
+    <div class="card">
+      <h2>1. Input Data Kolam &amp; Benih</h2>
+
+      <div class="grid">
+        <div class="form-group">
+          <label for="ikan">Jenis Komoditas Ikan</label>
+          <select id="ikan">
+            <option value="nila">Ikan Nila</option>
+            <option value="lele">Ikan Lele</option>
+            <option value="gurame">Ikan Gurame</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bentuk">Bentuk Wadah / Kolam</label>
+          <select id="bentuk" onchange="toggleUkuran()">
+            <option value="bundar">Kolam Bundar (Terpal Bulat)</option>
+            <option value="kotak">Kolam Persegi / Kotak</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="input-bundar" class="grid">
+        <div class="form-group">
+          <label for="diameter">Diameter Kolam (meter)</label>
+          <input type="number" id="diameter" value="4" min="0.5" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label for="tinggiBundar">Tinggi Air (meter)</label>
+          <input type="number" id="tinggiBundar" value="0.8" min="0.2" step="0.1" />
+        </div>
+      </div>
+
+      <div id="input-kotak" class="grid hidden">
+        <div class="form-group">
+          <label for="panjang">Panjang Kolam (meter)</label>
+          <input type="number" id="panjang" value="4" min="0.5" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label for="lebar">Lebar Kolam (meter)</label>
+          <input type="number" id="lebar" value="3" min="0.5" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label for="tinggiKotak">Tinggi Air (meter)</label>
+          <input type="number" id="tinggiKotak" value="0.8" min="0.2" step="0.1" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="form-group">
+          <label for="jumlahBenih">Jumlah Benih (ekor)</label>
+          <input type="number" id="jumlahBenih" value="250" min="1" step="1" />
+        </div>
+        <div class="form-group">
+          <label for="bobotBenih">Estimasi Bobot Rata-rata Benih (gram/ekor)</label>
+          <input type="number" id="bobotBenih" value="15" min="0.5" step="0.5" />
+        </div>
+      </div>
+
+      <button class="btn" onclick="mulaiSimulasi()">Hitung &amp; Simulasikan Sekarang</button>
+    </div>
+
+    <div id="loading-card" class="card hidden">
+      <div class="loading">⏳ Memvalidasi data kolam, menghitung biomassa, &amp; menyusun panduan pakan...</div>
+    </div>
+
+    <div id="hasil-card" class="card hidden">
+      <h2>2. Hasil Estimasi &amp; Panduan TebarPas AI</h2>
+
+      <div id="out-status" class="status-banner"></div>
+
+      <div class="result-grid">
+        <div class="stat-box">
+          <div class="label">Volume Air</div>
+          <div class="value" id="out-volume">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Kepadatan Tebar</div>
+          <div class="value" id="out-kepadatan">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Biomassa Awal</div>
+          <div class="value" id="out-biomassa">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Pakan Harian</div>
+          <div class="value" id="out-pakan">-</div>
+        </div>
+      </div>
+
+      <div class="ai-summary" id="out-ai"></div>
+
+      <h3 style="font-size: 15px; margin-bottom: 8px; color: var(--primary-dark);">Pembagian Jadwal Pakan Harian:</h3>
+      <ul class="schedule" id="out-jadwal"></ul>
+
+      <h3 style="font-size: 15px; margin: 14px 0 8px; color: var(--primary-dark);">Panduan Evaluasi Mingguan:</h3>
+      <ul class="schedule" id="out-evaluasi"></ul>
+
+      <div class="honest-note">
+        <strong>Catatan Jujur (Batas Estimasi):</strong> Angka di atas adalah <em>acuan awal</em> berbasis aturan budidaya umum. Kebutuhan pakan dan kenyamanan ikan di lapangan tetap dipengaruhi oleh kualitas air (pH, amonia, oksigen/aerasi), suhu, kesehatan benih, serta nafsu makan harian.
+      </div>
+    </div>
+
+    <footer>
+      TebarPas AI &bull; Prototipe Edukasi Perikanan &amp; Pengantar Kecerdasan Buatan (GitHub Pages)
+    </footer>
+  </div>
+
+  <script>
+    const ATURAN_IKAN = {
+      nila: {
+        nama: "Ikan Nila",
+        amanMax: 30,
+        waspadaMax: 50,
+        pakanPersen: 0.035,
+        jadwal: ["Pagi (07.30)", "Siang (12.30)", "Sore (16.30)"],
+        tips: "Nila menyukai air yang kaya oksigen dan cukup tenang. Jika pakan masih tersisa setelah 10–15 menit, kurangi porsi pada jadwal berikutnya."
+      },
+      lele: {
+        nama: "Ikan Lele",
+        amanMax: 100,
+        waspadaMax: 150,
+        pakanPersen: 0.04,
+        jadwal: ["Pagi (07.30)", "Sore (16.30)", "Malam (20.00)"],
+        tips: "Lele lebih aktif makan di waktu redup/malam hari. Pastikan aerasi atau sirkulasi air dijaga bila kepadatan mendekati batas atas."
+      },
+      gurame: {
+        nama: "Ikan Gurame",
+        amanMax: 15,
+        waspadaMax: 25,
+        pakanPersen: 0.025,
+        jadwal: ["Pagi (08.00)", "Sore (16.00)"],
+        tips: "Gurame tumbuh lebih lambat dan sensitif terhadap perubahan suhu/air. Hindari kepadatan tinggi agar ikan tidak mudah stres."
+      }
+    };
+
+    function toggleUkuran() {
+      const bentuk = document.getElementById("bentuk").value;
+      document.getElementById("input-bundar").classList.toggle("hidden", bentuk !== "bundar");
+      document.getElementById("input-kotak").classList.toggle("hidden", bentuk !== "kotak");
+    }
+
+    function mulaiSimulasi() {
+      const ikanKey = document.getElementById("ikan").value;
+      const bentuk = document.getElementById("bentuk").value;
+      const jumlah = parseInt(document.getElementById("jumlahBenih").value, 10) || 0;
+      const bobot = parseFloat(document.getElementById("bobotBenih").value) || 0;
+
+      let volumeM3 = 0;
+      if (bentuk === "bundar") {
+        const d = parseFloat(document.getElementById("diameter").value) || 0;
+        const t = parseFloat(document.getElementById("tinggiBundar").value) || 0;
+        const r = d / 2;
+        volumeM3 = Math.PI * r * r * t;
+      } else {
+        const p = parseFloat(document.getElementById("panjang").value) || 0;
+        const l = parseFloat(document.getElementById("lebar").value) || 0;
+        const t = parseFloat(document.getElementById("tinggiKotak").value) || 0;
+        volumeM3 = p * l * t;
+      }
+
+      if (volumeM3 <= 0 || jumlah <= 0 || bobot <= 0) {
+        alert("Mohon isi ukuran kolam, jumlah benih, dan bobot benih dengan angka lebih dari 0.");
+        return;
+      }
+
+      document.getElementById("hasil-card").classList.add("hidden");
+      document.getElementById("loading-card").classList.remove("hidden");
+
+      setTimeout(() => {
+        tampilkanHasil(ikanKey, volumeM3, jumlah, bobot);
+      }, 650);
+    }
+
+    function tampilkanHasil(ikanKey, volumeM3, jumlah, bobot) {
+      const cfg = ATURAN_IKAN[ikanKey];
+      const kepadatan = jumlah / volumeM3;
+      const biomassaGram = jumlah * bobot;
+      const biomassaKg = biomassaGram / 1000;
+      const pakanHarianGram = biomassaGram * cfg.pakanPersen;
+      const porsiPerWaktu = pakanHarianGram / cfg.jadwal.length;
+
+      let statusClass = "status-safe";
+      let statusText = "✅ Status Kepadatan: AMAN — Sesuai untuk wadah kolam ini.";
+      let saranKepadatan = `Kepadatan ${kepadatan.toFixed(1)} ekor/m³ berada di zona aman untuk ${cfg.nama}. Pertumbuhan cenderung lebih stabil.`;
+
+      if (kepadatan > cfg.waspadaMax) {
+        statusClass = "status-danger";
+        statusText = "⚠️ Status Kepadatan: TERLALU PADAT — Disarankan kurangi benih atau perbesar wadah.";
+        saranKepadatan = `Kepadatan ${kepadatan.toFixed(1)} ekor/m³ melebihi batas nyaman ${cfg.nama} (ideal ≤ ${cfg.amanMax} ekor/m³). Risiko oksigen turun dan air cepat keruh lebih tinggi.`;
+      } else if (kepadatan > cfg.amanMax) {
+        statusClass = "status-warn";
+        statusText = "🟡 Status Kepadatan: WASPADA — Perlu aerasi & kontrol air lebih ketat.";
+        saranKepadatan = `Kepadatan ${kepadatan.toFixed(1)} ekor/m³ sedikit di atas acuan santai ${cfg.nama} (≤ ${cfg.amanMax} ekor/m³). Pastikan aerasi dan pergantian air rutin berjalan baik.`;
+      }
+
+      const statusEl = document.getElementById("out-status");
+      statusEl.className = "status-banner " + statusClass;
+      statusEl.textContent = statusText;
+
+      document.getElementById("out-volume").textContent = volumeM3.toFixed(2) + " m³";
+      document.getElementById("out-kepadatan").textContent = kepadatan.toFixed(1) + " ekor/m³";
+      document.getElementById("out-biomassa").textContent = biomassaKg.toFixed(2) + " kg";
+      document.getElementById("out-pakan").textContent = pakanHarianGram.toFixed(0) + " g/hari";
+
+      document.getElementById("out-ai").innerHTML =
+        `<strong>Ringkasan TebarPas AI (${cfg.nama}):</strong><br>` +
+        `${saranKepadatan} Dengan biomassa awal <strong>${biomassaKg.toFixed(2)} kg</strong>, ` +
+        `acuan pakan harianmu adalah sekitar <strong>${pakanHarianGram.toFixed(0)} gram/hari</strong> ` +
+        `(${(cfg.pakanPersen * 100).toFixed(1)}% dari biomassa). ${cfg.tips}`;
+
+      const jadwalEl = document.getElementById("out-jadwal");
+      jadwalEl.innerHTML = "";
+      cfg.jadwal.forEach(waktu => {
+        const li = document.createElement("li");
+        li.textContent = `${waktu}: sekitar ${porsiPerWaktu.toFixed(0)} gram`;
+        jadwalEl.appendChild(li);
+      });
+
+      const evalEl = document.getElementById("out-evaluasi");
+      evalEl.innerHTML = "";
+      const langkahEval = [
+        "Setiap 7 hari, ambil sampel acak 5–10 ekor ikan untuk mengecek rata-rata bobot terbaru.",
+        "Hitung ulang estimasi biomassa dan sesuaikan pakan harian agar tidak terjadi pemborosan.",
+        "Amati warna air, bau, dan nafsu makan ikan sebelum menambah porsi pakan."
+      ];
+      langkahEval.forEach(teks => {
+        const li = document.createElement("li");
+        li.textContent = teks;
+        evalEl.appendChild(li);
+      });
+
+      document.getElementById("loading-card").classList.add("hidden");
+      document.getElementById("hasil-card").classList.remove("hidden");
+      document.getElementById("hasil-card").scrollIntoView({ behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
